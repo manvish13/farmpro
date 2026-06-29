@@ -1189,7 +1189,8 @@
         // ESP32 pushes data to ThingSpeak → this page fetches it over HTTPS
         // Works on GitHub Pages AND on local network!
         const TS_CHANNEL_ID = "3418949";
-        const TS_URL = `https://api.thingspeak.com/channels/${TS_CHANNEL_ID}/feeds/last.json`;
+        const TS_READ_KEY = "NX4N39UBDAD0HXX6";
+        const TS_URL = `https://api.thingspeak.com/channels/${TS_CHANNEL_ID}/feeds/last.json?api_key=${TS_READ_KEY}`;
 
         async function fetchSensorData() {
             try {
