@@ -1185,30 +1185,28 @@
             }
         }
 
-        // --- Live Sensor Data via dweet.io Cloud Relay ---
-        // ESP32 pushes data to dweet.io → this page fetches it over HTTPS
+        // --- Live Sensor Data via ThingSpeak Cloud Relay ---
+        // ESP32 pushes data to ThingSpeak → this page fetches it over HTTPS
         // Works on GitHub Pages AND on local network!
-        const DWEET_THING = "farmpro-manvish13";
-        const DWEET_URL = `https://dweet.io/get/latest/dweet/for/${DWEET_THING}`;
+        const TS_CHANNEL_ID = "3418949";
+        const TS_URL = `https://api.thingspeak.com/channels/${TS_CHANNEL_ID}/feeds/last.json`;
 
         async function fetchSensorData() {
             try {
-                const response = await fetch(DWEET_URL);
+                const response = await fetch(TS_URL);
                 if (!response.ok) throw new Error("Network response was not ok");
 
-                const result = await response.json();
+                const data = await response.json();
 
-                // dweet.io wraps data inside result.with[0].content
-                if (!result.with || result.with.length === 0) {
-                    console.warn("No dweet data yet — waiting for ESP32 to push...");
+                // ThingSpeak returns data with field1 (temp) and field2 (humidity)
+                if (!data.field1 || !data.field2) {
+                    console.warn("No ThingSpeak data yet — waiting for ESP32 to push...");
                     return;
                 }
 
-                const data = result.with[0].content;
-
-                // Update the UI with live sensor data (flat fields from ESP32 GET params)
-                document.getElementById('real-temp').innerText = parseFloat(data.temperature).toFixed(1) + '°C';
-                document.getElementById('real-humidity').innerText = parseFloat(data.humidity).toFixed(1) + '%';
+                // Update the UI with live sensor data (field1 = temperature, field2 = humidity)
+                document.getElementById('real-temp').innerText = parseFloat(data.field1).toFixed(1) + '°C';
+                document.getElementById('real-humidity').innerText = parseFloat(data.field2).toFixed(1) + '%';
 
             } catch (error) {
                 console.error("Failed to fetch data from cloud:", error);

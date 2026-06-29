@@ -1,0 +1,152 @@
+// ============================================================
+//  FarmPro ESP32 - Full Code (ThingSpeak Cloud)
+//  HOW TO USE:
+//  1. Open Arduino IDE
+//  2. Click File -> New Sketch
+//  3. Select All (Ctrl+A) and Delete
+//  4. Copy ALL the code below and Paste it in
+//  5. Click Upload
+// ============================================================
+
+#include <WiFi.h>
+#include <WebServer.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+// --- DHT22 Sensor Pin ---
+#define DHTPIN1 4
+#define DHTTYPE DHT22
+DHT dht1(DHTPIN1, DHTTYPE);
+
+// --- ESP32 Hotspot (devices connect to this) ---
+const char* AP_SSID     = "FarmPro_ESP";
+const char* AP_PASSWORD = "12345678";
+
+// --- Your Home Wi-Fi (for internet/cloud sync) ---
+const char* HOME_SSID     = "vivo T2x 5G";
+const char* HOME_PASSWORD = "12345678";
+
+// --- ThingSpeak Credentials ---
+const char* TS_API_KEY = "0C8RKLOA02KFD2O2";
+
+// --- Timing (ThingSpeak free limit: min 15 seconds between updates) ---
+const unsigned long CLOUD_INTERVAL = 15000;
+unsigned long lastCloudTime = 0;
+
+WebServer server(80);
+
+// ============================================================
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  Serial.println("\n========================================");
+  Serial.println("   FarmPro ESP32 - Starting Up...");
+  Serial.println("========================================\n");
+
+  dht1.begin();
+
+  // Start dual AP + STA mode
+  WiFi.mode(WIFI_AP_STA);
+
+  // Start own hotspot
+  WiFi.softAP(AP_SSID, AP_PASSWORD);
+  Serial.println("✅ Hotspot Active!");
+  Serial.print("   Network : "); Serial.println(AP_SSID);
+  Serial.print("   Password: "); Serial.println(AP_PASSWORD);
+  Serial.print("   IP      : "); Serial.println(WiFi.softAPIP());
+
+  // Connect to home Wi-Fi for internet access
+  Serial.println("\n🔄 Connecting to home Wi-Fi...");
+  WiFi.begin(HOME_SSID, HOME_PASSWORD);
+
+  int tries = 0;
+  while (WiFi.status() != WL_CONNECTED && tries < 20) {
+    delay(500);
+    Serial.print(".");
+    tries++;
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\n✅ Home Wi-Fi Connected!");
+    Serial.print("   Internet IP: "); Serial.println(WiFi.localIP());
+    Serial.println("   ☁️  ThingSpeak cloud sync ENABLED");
+  } else {
+    Serial.println("\n⚠️  Home Wi-Fi failed. Cloud sync DISABLED.");
+    Serial.println("   Hotspot still works at 192.168.4.1");
+  }
+
+  // Start local web server
+  server.on("/api/data", HTTP_GET, handleSensorData);
+  server.onNotFound([]() {
+    server.send(404, "text/plain", "Not Found");
+  });
+
+  server.begin();
+  Serial.println("\n✅ Web Server Running!");
+  Serial.println("========================================\n");
+}
+
+// ============================================================
+void loop() {
+  server.handleClient();
+
+  // Push to ThingSpeak every 15 seconds (free tier limit)
+  if (WiFi.status() == WL_CONNECTED) {
+    if (millis() - lastCloudTime >= CLOUD_INTERVAL) {
+      lastCloudTime = millis();
+      pushToThingSpeak();
+    }
+  }
+}
+
+// ============================================================
+// Push sensor data to ThingSpeak via GET request
+// Dashboard reads from: https://api.thingspeak.com/channels/3418949/feeds/last.json
+// ============================================================
+void pushToThingSpeak() {
+  float temp1 = dht1.readTemperature();
+  float hum1  = dht1.readHumidity();
+
+  if (isnan(temp1) || isnan(hum1)) {
+    Serial.println("⚠️  Sensor read failed - skipping cloud push.");
+    return;
+  }
+
+  String url = "http://api.thingspeak.com/update?api_key=";
+  url += String(TS_API_KEY);
+  url += "&field1=" + String(temp1, 1);
+  url += "&field2=" + String(hum1, 1);
+
+  HTTPClient http;
+  http.begin(url);
+  int code = http.GET();
+  String response = http.getString();
+  http.end();
+
+  if (code == 200 && response.toInt() > 0) {
+    Serial.println("☁️  ThingSpeak OK → temp=" + String(temp1, 1) + "C  hum=" + String(hum1, 1) + "%  entry=" + response);
+  } else {
+    Serial.println("⚠️  ThingSpeak failed. HTTP: " + String(code) + "  Response: " + response);
+  }
+}
+
+// ============================================================
+// Serve sensor data locally at http://192.168.4.1/api/data
+// ============================================================
+void handleSensorData() {
+  float temp1 = dht1.readTemperature();
+  float hum1  = dht1.readHumidity();
+
+  if (isnan(temp1) || isnan(hum1)) {
+    server.send(500, "application/json", "{\"error\":\"Sensor read failed\"}");
+    return;
+  }
+
+  String json = "{";
+  json += "\"sensor1\":{\"temperature\":" + String(temp1) + ",\"humidity\":" + String(hum1) + "}";
+  json += "}";
+
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.send(200, "application/json", json);
+}
