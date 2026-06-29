@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmPro - Smart Farm Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+
+<body>
+    <div class="navbar">
+        <div class="navbar-left">
+            <div class="logo">🌾 FarmPro</div>
+            <ul class="nav-links">
+                <li><a href="#" id="nav-overview" onclick="showSection('overview'); return false;" class="active"
+                        style="color: #4f46e5; background: rgba(79, 70, 229, 0.05);">Overview</a></li>
+                <li><a href="#" id="nav-coldStorage" onclick="showSection('coldStorage'); return false;">Storage</a>
+                </li>
+                <li><a href="#" id="nav-polyhouse" onclick="showSection('polyhouse'); return false;">Polyhouse</a></li>
+                <li><a href="#" id="nav-analytics" onclick="showSection('analytics'); return false;">Analytics</a></li>
+            </ul>
+        </div>
+        <div class="navbar-right">
+            <span class="settings-icon" onclick="openSettings()">⚙️</span>
+            <div id="userSection" style="display: none;">
+                <div class="user-profile">
+                    <div class="user-avatar" id="userAvatar">JD</div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">John Doe</div>
+                        <div class="user-email" id="userEmail">john@example.com</div>
+                    </div>
+                </div>
+            </div>
+            <button class="login-btn" id="loginBtn" onclick="openLoginModal()">
+                <span>🔑</span>
+                Log In
+            </button>
+        </div>
+    </div>
+
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Welcome to FarmPro</h2>
+                <span class="close-btn" id="authCloseBtn" onclick="closeAuthModal()">&times;</span>
+            </div>
+
+            <div id="authTabsContainer" class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Log In</button>
+                <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+            </div>
+
+            <div id="loginContent">
+                <form class="settings-form" id="loginForm" onsubmit="handleLogin(event)">
+                    <div id="loginError" class="error-msg" style="display: none;"></div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="btn-save" style="margin-top: 15px; width: 100%;">Log In</button>
+
+                    <div class="divider"><span>OR</span></div>
+
+                    <div id="googleSignInBtn" style="display: flex; justify-content: center; margin-bottom: 12px;">
+                    </div>
+                    <button type="button" class="google-login-btn" id="demoGoogleBtn" onclick="simulateGoogleLogin()"
+                        style="display:none;">
+                        <span>🔐</span> Continue with Google (Demo)
+                    </button>
+                </form>
+            </div>
+
+            <div id="signupContent" style="display: none;">
+                <form class="settings-form" id="signupForm" onsubmit="handleSignup(event)">
+                    <div id="signupError" class="error-msg" style="display: none;"></div>
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="signupName" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="signupEmail" placeholder="john@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="signupPassword" placeholder="Create a password (min 6 chars)"
+                            required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <input type="password" id="signupConfirm" placeholder="Confirm your password" required
+                            minlength="6">
+                    </div>
+                    <button type="submit" class="btn-save" style="margin-top: 15px; width: 100%;">Create
+                        Account</button>
+                </form>
+            </div>
+
+            <div id="settingsContent" style="display: none;">
+                <form class="settings-form">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="settingName" placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="settingEmail" placeholder="Enter your email" disabled
+                            title="Email cannot be changed">
+                    </div>
+                    <div class="form-group">
+                        <label>Farm Location</label>
+                        <input type="text" id="settingLocation" placeholder="Enter farm location">
+                    </div>
+                    <div class="form-group">
+                        <label>Temperature Unit</label>
+                        <select id="tempUnit">
+                            <option value="celsius">Celsius (°C)</option>
+                            <option value="fahrenheit">Fahrenheit (°F)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Notifications</label>
+                        <select id="notifications">
+                            <option value="all">All Alerts</option>
+                            <option value="critical">Critical Only</option>
+                            <option value="none">Disabled</option>
+                        </select>
+                    </div>
+                    <div class="settings-buttons">
+                        <button type="button" class="btn-save" onclick="saveSettings()">Save Changes</button>
+                        <button type="button" class="btn-logout" onclick="logout()">Logout</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="appOverlay" class="app-overlay">
+        <div class="overlay-message">
+            <h3>🔒 Authentication Required</h3>
+            <p>Please log in or create an account to access your farm dashboard and management tools.</p>
+            <button class="action-btn-small primary" onclick="openLoginModal()"
+                style="margin-top: 25px; font-size: 14px; padding: 12px 24px;">Log In / Sign Up</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div id="overviewSection" class="visible-section">
+            <div class="header-section">
+                <div class="page-title">📊 Farm Overview</div>
+                <div class="page-subtitle">Your farm's daily summary and actionable insights</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-icon">🌡️</div>
+                    <div class="stat-label">Weather (Sensor 1)</div>
+                    <div class="stat-value" id="real-temp">--°C</div>
+                    <div class="stat-change" style="color: #4b5563; background: #f3f4f6;">Live ESP32 Data</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">💧</div>
+                    <div class="stat-label">Humidity (Sensor 1)</div>
+                    <div class="stat-value" id="real-humidity">--%</div>
+                    <div class="stat-change">Live ESP32 Data</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-label">Items Sold (Week)</div>
+                    <div class="stat-value">850 kg</div>
+                    <div class="stat-change">↑ 5% vs last week</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-label">Pending Orders</div>
+                    <div class="stat-value">12</div>
+                    <div class="stat-change" style="color: #f59e0b; background: #fef3c7;">Requires action</div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <div class="section">
+                    <h2>🛒 Sales Inventory Management</h2>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="inventory-card">
+                            <h3
+                                style="margin-bottom: 15px; color: #111827; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">🏷️</span> Items Ready to Sell
+                            </h3>
+                            <ul class="item-list">
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Cucumbers (Premium)</span>
+                                        <span class="item-qty">120 kg</span>
+                                    </div>
+                                    <button class="action-btn-small">List for Sale</button>
+                                </li>
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Tomatoes & Peppers</span>
+                                        <span class="item-qty">180 kg</span>
+                                    </div>
+                                    <button class="action-btn-small">List for Sale</button>
+                                </li>
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Leafy Greens</span>
+                                        <span class="item-qty">50 kg</span>
+                                    </div>
+                                    <button class="action-btn-small">List for Sale</button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="inventory-card">
+                            <h3
+                                style="margin-bottom: 15px; color: #111827; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">✅</span> Recently Sold Items
+                            </h3>
+                            <ul class="item-list">
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Root Vegetables</span>
+                                        <span class="item-qty">200 kg</span>
+                                    </div>
+                                    <span class="sold-status">Sold for $450</span>
+                                </li>
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Organic Tomatoes</span>
+                                        <span class="item-qty">80 kg</span>
+                                    </div>
+                                    <span class="sold-status">Sold for $280</span>
+                                </li>
+                                <li>
+                                    <div class="item-info">
+                                        <span class="item-name">Basil & Herbs</span>
+                                        <span class="item-qty">15 kg</span>
+                                    </div>
+                                    <span class="sold-status">Sold for $120</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>💡 Smart Suggestions</h2>
+                    <div class="suggestion-card primary">
+                        <div class="suggestion-icon">🎯</div>
+                        <div class="suggestion-content">
+                            <h4>Market Opportunity</h4>
+                            <p>Cucumber prices are up 12% in the local market today. You have 120 kg approaching
+                                expiration in Cold Storage. <strong>Suggestion:</strong> Sell immediately to maximize
+                                profit.</p>
+                            <button class="action-btn-small primary">Action Now</button>
+                        </div>
+                    </div>
+
+                    <div class="suggestion-card secondary">
+                        <div class="suggestion-icon">💧</div>
+                        <div class="suggestion-content">
+                            <h4>Crop Maintenance</h4>
+                            <p>Humidity is dropping in Polyhouse C (currently 58%). <strong>Suggestion:</strong>
+                                Increase irrigation schedule for the next 24 hours.</p>
+                            <button class="action-btn-small secondary">Adjust Irrigation</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="coldStorageSection" class="hidden-section">
+            <div class="header-section">
+                <div class="page-title">❄️ Cold Storage Management</div>
+                <div class="page-subtitle">Monitor and manage your vegetable storage units in real-time</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-icon">🌡️</div>
+                    <div class="stat-label">Avg Temperature</div>
+                    <div class="stat-value">12°C</div>
+                    <div class="stat-change">↓ 2°C from target</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">💧</div>
+                    <div class="stat-label">Avg Humidity</div>
+                    <div class="stat-value">75%</div>
+                    <div class="stat-change">Optimal range</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-label">Total Stored</div>
+                    <div class="stat-value">1,150 kg</div>
+                    <div class="stat-change">↑ 4% from last week</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-label">Units</div>
+                    <div class="stat-value">4/6</div>
+                    <div class="stat-change">2 available</div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <div class="section">
+                    <h2>🗂️ Storage Compartments</h2>
+                    <div class="compartments">
+                        <div class="compartment">
+                            <div class="compartment-title">
+                                <span class="status-badge status-good"></span>
+                                Leafy Greens
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Temp:</span>
+                                <span class="compartment-stat-value">8°C</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Humidity:</span>
+                                <span class="compartment-stat-value">85%</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Qty:</span>
+                                <span class="compartment-stat-value">250 kg</span>
+                            </div>
+                            <div
+                                style="margin-top: 10px; padding: 8px; background: #e8f5e9; border-radius: 6px; text-align: center; font-size: 12px; color: #2e7d32; font-weight: 600;">
+                                Fresh for 12 days
+                            </div>
+                        </div>
+
+                        <div class="compartment">
+                            <div class="compartment-title">
+                                <span class="status-badge status-good"></span>
+                                Root Vegetables
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Temp:</span>
+                                <span class="compartment-stat-value">4°C</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Humidity:</span>
+                                <span class="compartment-stat-value">90%</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Qty:</span>
+                                <span class="compartment-stat-value">400 kg</span>
+                            </div>
+                            <div
+                                style="margin-top: 10px; padding: 8px; background: #e8f5e9; border-radius: 6px; text-align: center; font-size: 12px; color: #2e7d32; font-weight: 600;">
+                                Fresh for 28 days
+                            </div>
+                        </div>
+
+                        <div class="compartment">
+                            <div class="compartment-title">
+                                <span class="status-badge status-warning"></span>
+                                Tomatoes & Peppers
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Temp:</span>
+                                <span class="compartment-stat-value">15°C</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Humidity:</span>
+                                <span class="compartment-stat-value">70%</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Qty:</span>
+                                <span class="compartment-stat-value">180 kg</span>
+                            </div>
+                            <div
+                                style="margin-top: 10px; padding: 8px; background: #fff8e1; border-radius: 6px; text-align: center; font-size: 12px; color: #f57f17; font-weight: 600;">
+                                Fresh for 8 days
+                            </div>
+                        </div>
+
+                        <div class="compartment">
+                            <div class="compartment-title">
+                                <span class="status-badge status-critical"></span>
+                                Cucumbers
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Temp:</span>
+                                <span class="compartment-stat-value">18°C</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Humidity:</span>
+                                <span class="compartment-stat-value">65%</span>
+                            </div>
+                            <div class="compartment-stat">
+                                <span class="compartment-stat-label">Qty:</span>
+                                <span class="compartment-stat-value">120 kg</span>
+                            </div>
+                            <div
+                                style="margin-top: 10px; padding: 8px; background: #ffebee; border-radius: 6px; text-align: center; font-size: 12px; color: #c62828; font-weight: 600;">
+                                Fresh for 3 days
+                            </div>
+                        </div>
+
+                        <div class="compartment empty">
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                                <span style="font-size: 24px;">📭</span>
+                                <span style="font-weight: 600; color: #666; font-size: 13px;">Available Space</span>
+                                <span style="font-size: 11px; color: #999;">Ready for storage</span>
+                            </div>
+                        </div>
+
+                        <div class="compartment empty">
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                                <span style="font-size: 24px;">📭</span>
+                                <span style="font-weight: 600; color: #666; font-size: 13px;">Available Space</span>
+                                <span style="font-size: 11px; color: #999;">Ready for storage</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alerts-section">
+                    <h2 style="font-size: 16px; font-weight: 700; color: #333; margin-bottom: 15px;">⚠️ Active Alerts
+                    </h2>
+                    <div class="alert-item critical">
+                        <div class="alert-title">🔴 Critical Alert</div>
+                        <div>Cucumbers approaching expiration - Recommend immediate harvest or sale</div>
+                    </div>
+                    <div class="alert-item warning">
+                        <div class="alert-title">🟡 Warning</div>
+                        <div>Humidity in Tomatoes compartment is low - Adjust ventilation</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="polyhouseSection" class="hidden-section">
+            <div class="header-section">
+                <div class="page-title">🏠 Polyhouse Management</div>
+                <div class="page-subtitle">Real-time monitoring of temperature, humidity, soil moisture, and plant
+                    health</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-icon">🌡️</div>
+                    <div class="stat-label">Avg Temperature</div>
+                    <div class="stat-value">25.2°C</div>
+                    <div class="stat-change">Optimal range</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">💧</div>
+                    <div class="stat-label">Avg Humidity</div>
+                    <div class="stat-value">67%</div>
+                    <div class="stat-change">↑ 5% from yesterday</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">🌍</div>
+                    <div class="stat-label">Avg Soil Moisture</div>
+                    <div class="stat-value">64%</div>
+                    <div class="stat-change">Good hydration</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon">🌿</div>
+                    <div class="stat-label">Polyhouses</div>
+                    <div class="stat-value">3/6</div>
+                    <div class="stat-change">3 available</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>✅ Active Polyhouses</h2>
+                <div class="polyhouse-grid">
+                    <div class="polyhouse-card">
+                        <div class="polyhouse-header">
+                            <div class="polyhouse-title">
+                                <div class="polyhouse-icon">🌱</div>
+                                <div>
+                                    <div class="polyhouse-name">Polyhouse A</div>
+                                    <div class="polyhouse-location">North Wing</div>
+                                </div>
+                            </div>
+                            <span class="status-badge-active">Active</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌡️ Temperature</span>
+                            <span class="poly-stat-value">24.5°C</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">💧 Humidity</span>
+                            <span class="poly-stat-value">68%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌍 Soil Moisture</span>
+                            <span class="poly-stat-value">72%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌿 Plant Health</span>
+                            <span class="poly-stat-value">Excellent</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🧴 Last Fertilized</span>
+                            <span class="poly-stat-value">2 days ago</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🐛 Last Insecticide</span>
+                            <span class="poly-stat-value">5 days ago</span>
+                        </div>
+                    </div>
+
+                    <div class="polyhouse-card">
+                        <div class="polyhouse-header">
+                            <div class="polyhouse-title">
+                                <div class="polyhouse-icon">🌿</div>
+                                <div>
+                                    <div class="polyhouse-name">Polyhouse B</div>
+                                    <div class="polyhouse-location">Central Wing</div>
+                                </div>
+                            </div>
+                            <span class="status-badge-active">Active</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌡️ Temperature</span>
+                            <span class="poly-stat-value">22.8°C</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">💧 Humidity</span>
+                            <span class="poly-stat-value">75%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌍 Soil Moisture</span>
+                            <span class="poly-stat-value">65%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌿 Plant Health</span>
+                            <span class="poly-stat-value">Good</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🧴 Last Fertilized</span>
+                            <span class="poly-stat-value">4 days ago</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🐛 Last Insecticide</span>
+                            <span class="poly-stat-value">3 days ago</span>
+                        </div>
+                    </div>
+
+                    <div class="polyhouse-card">
+                        <div class="polyhouse-header">
+                            <div class="polyhouse-title">
+                                <div class="polyhouse-icon">🌾</div>
+                                <div>
+                                    <div class="polyhouse-name">Polyhouse C</div>
+                                    <div class="polyhouse-location">South Wing</div>
+                                </div>
+                            </div>
+                            <span class="status-badge-active">Active</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌡️ Temperature</span>
+                            <span class="poly-stat-value">26.2°C</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">💧 Humidity</span>
+                            <span class="poly-stat-value">58%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌍 Soil Moisture</span>
+                            <span class="poly-stat-value">55%</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🌿 Plant Health</span>
+                            <span class="poly-stat-value">Fair</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🧴 Last Fertilized</span>
+                            <span class="poly-stat-value">6 days ago</span>
+                        </div>
+                        <div class="poly-stat">
+                            <span class="poly-stat-label">🐛 Last Insecticide</span>
+                            <span class="poly-stat-value">7 days ago</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>📋 Available Polyhouses</h2>
+                <div class="polyhouse-grid">
+                    <div class="polyhouse-card unoccupied">
+                        <div class="unoccupied-content">
+                            <div class="unoccupied-icon">🏠</div>
+                            <div class="unoccupied-text">Polyhouse D</div>
+                            <div class="unoccupied-subtext">East Wing</div>
+                            <button class="setup-btn" onclick="setupPolyhouse('D')">Setup Now</button>
+                        </div>
+                    </div>
+
+                    <div class="polyhouse-card unoccupied">
+                        <div class="unoccupied-content">
+                            <div class="unoccupied-icon">🏠</div>
+                            <div class="unoccupied-text">Polyhouse E</div>
+                            <div class="unoccupied-subtext">West Wing</div>
+                            <button class="setup-btn" onclick="setupPolyhouse('E')">Setup Now</button>
+                        </div>
+                    </div>
+
+                    <div class="polyhouse-card unoccupied">
+                        <div class="unoccupied-content">
+                            <div class="unoccupied-icon">🏠</div>
+                            <div class="unoccupied-text">Polyhouse F</div>
+                            <div class="unoccupied-subtext">Extension</div>
+                            <button class="setup-btn" onclick="setupPolyhouse('F')">Setup Now</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>⚠️ Maintenance Alerts</h2>
+                <div class="alert-item warning">
+                    <div class="alert-title">🟡 Polyhouse C needs fertilization</div>
+                    <div>Last fertilized 6 days ago - Recommend applying nutrients immediately</div>
+                </div>
+                <div class="alert-item warning">
+                    <div class="alert-title">🟡 Polyhouse C soil moisture is low</div>
+                    <div>Current: 55% - Increase irrigation to 65-70% for optimal growth</div>
+                </div>
+                <div class="alert-item warning">
+                    <div class="alert-title">🟡 Polyhouse B needs insecticide spray</div>
+                    <div>Last sprayed 3 days ago - Schedule maintenance within 2 days</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="analyticsSection" class="hidden-section">
+            <div class="header-section">
+                <div class="page-title">📈 Farm Analytics</div>
+                <div class="page-subtitle">Deep dive into market trends, yields, and overall performance</div>
+            </div>
+
+            <div class="content-section">
+                <div class="section">
+                    <h2>💲 Current Market Prices</h2>
+                    <div class="table-container">
+                        <table class="market-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Current Price (per kg)</th>
+                                    <th>24h Change</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Leafy Greens</td>
+                                    <td>$4.20</td>
+                                    <td class="positive">↑ 5.2%</td>
+                                    <td><span class="sold-status">High Demand</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Root Vegetables</td>
+                                    <td>$1.80</td>
+                                    <td class="negative">↓ 1.1%</td>
+                                    <td><span class="status-badge status-warning"></span> Stable</td>
+                                </tr>
+                                <tr>
+                                    <td>Tomatoes</td>
+                                    <td>$3.50</td>
+                                    <td class="positive">↑ 8.4%</td>
+                                    <td><span class="sold-status">High Demand</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Cucumbers</td>
+                                    <td>$2.90</td>
+                                    <td class="positive">↑ 12.0%</td>
+                                    <td><span class="sold-status">Peak Price</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>📊 Yield Trends & Distribution</h2>
+                    <div class="chart-container" style="margin-bottom: 30px; height: 300px;">
+                        <canvas id="yieldChart"></canvas>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="chart-container" style="height: 250px;">
+                            <canvas id="storageChart"></canvas>
+                        </div>
+                        <div class="chart-container"
+                            style="height: 250px; display: flex; align-items: center; justify-content: center; background: #f9fafb; border-radius: 12px; border: 1px dashed #d1d5db;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 32px; margin-bottom: 10px;">🏆</div>
+                                <div style="font-weight: 700; color: #111827; font-size: 18px;">Top Performer</div>
+                                <div style="color: #6b7280; font-size: 14px; margin-top: 8px;">Tomatoes yielded 15% more
+                                    than average this month.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-taskbar">
+        <div class="taskbar-buttons">
+            <button class="taskbar-btn active" id="btn-overview" onclick="showSection('overview')">
+                <span>📊</span> Overview
+            </button>
+            <button class="taskbar-btn" id="btn-coldStorage" onclick="showSection('coldStorage')">
+                <span>❄️</span> Storage
+            </button>
+            <button class="taskbar-btn" id="btn-polyhouse" onclick="showSection('polyhouse')">
+                <span>🏠</span> Polyhouse
+            </button>
+            <button class="taskbar-btn" id="btn-analytics" onclick="showSection('analytics')">
+                <span>📈</span> Analytics
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ─── CONFIGURE YOUR GOOGLE CLIENT ID HERE ───────────────────────────────
+        // Get one free at: https://console.cloud.google.com/ → APIs & Services → Credentials
+        // Leave as-is to use the demo fallback button instead.
+        const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
+        // ────────────────────────────────────────────────────────────────────────
+
+        // Data Keys
+        const USERS_KEY = 'farmpro_users';
+        const SESSION_KEY = 'farmpro_session';
+
+        let currentUser = null;
+        let chartsInitialized = false;
+
+        // ─── Google Identity Services ────────────────────────────────────────────
+        function initGoogleSignIn() {
+            const hasRealClientId = GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID_HERE';
+
+            if (!hasRealClientId) {
+                // No real client ID — show the demo fallback button
+                document.getElementById('demoGoogleBtn').style.display = 'flex';
+                return;
+            }
+
+            if (typeof google === 'undefined' || !google.accounts) {
+                // GSI script not yet loaded, retry shortly
+                setTimeout(initGoogleSignIn, 300);
+                return;
+            }
+
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredential,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+
+            google.accounts.id.renderButton(
+                document.getElementById('googleSignInBtn'),
+                {
+                    type: 'standard',
+                    theme: 'outline',
+                    size: 'large',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    width: 380
+                }
+            );
+        }
+
+        // Decode JWT from Google without a library
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(
+                    atob(base64)
+                        .split('')
+                        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                        .join('')
+                );
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function handleGoogleCredential(response) {
+            const payload = parseJwt(response.credential);
+            if (!payload) {
+                alert('Google Sign-In failed. Please try again.');
+                return;
+            }
+
+            const { email, name, sub } = payload;
+            const avatar = name ? name.substring(0, 2).toUpperCase() : email.substring(0, 2).toUpperCase();
+
+            let users = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+            let user = users.find(u => u.email === email);
+
+            if (!user) {
+                // Auto-register Google user
+                user = {
+                    email,
+                    password: null,          // Google users don't have a password
+                    googleId: sub,
+                    name: name || email,
+                    avatar,
+                    location: '',
+                    tempUnit: 'celsius',
+                    notifications: 'all',
+                    provider: 'google'
+                };
+                users.push(user);
+                localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            } else {
+                // Update name/avatar from Google in case it changed
+                user.name = name || user.name;
+                user.avatar = avatar;
+                user.provider = 'google';
+                users = users.map(u => u.email === email ? user : u);
+                localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            }
+
+            currentUser = user;
+            localStorage.setItem(SESSION_KEY, email);
+            updateUserUI();
+            unlockApp();
+            closeAuthModal();
+        }
+        // ────────────────────────────────────────────────────────────────────────
+
+        // --- Authentication & Session Management ---
+        function initApp() {
+            // Seed a demo user if empty
+            if (!localStorage.getItem(USERS_KEY)) {
+                const demoUsers = [{
+                    email: 'demo@farmpro.com',
+                    password: 'password123',
+                    name: 'Demo Farmer',
+                    avatar: 'DF',
+                    location: 'California, USA',
+                    tempUnit: 'celsius',
+                    notifications: 'all'
+                }];
+                localStorage.setItem(USERS_KEY, JSON.stringify(demoUsers));
+            }
+
+            // Check active session
+            const session = localStorage.getItem(SESSION_KEY);
+            if (session) {
+                const users = JSON.parse(localStorage.getItem(USERS_KEY));
+                currentUser = users.find(u => u.email === session);
+                if (currentUser) {
+                    updateUserUI();
+                    unlockApp();
+                } else {
+                    lockApp();
+                }
+            } else {
+                lockApp();
+            }
+        }
+
+        window.onload = function () {
+            initApp();
+            initGoogleSignIn();
+        };
+
+        function lockApp() {
+            document.getElementById('appOverlay').style.display = 'flex';
+            document.getElementById('loginBtn').style.display = 'flex';
+            document.getElementById('userSection').style.display = 'none';
+        }
+
+        function unlockApp() {
+            document.getElementById('appOverlay').style.display = 'none';
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('userSection').style.display = 'flex';
+
+            // show overview by default
+            showSection('overview');
+        }
+
+        function switchAuthTab(tab) {
+            const tabs = document.querySelectorAll('.auth-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+
+            if (tab === 'login') {
+                tabs[0].classList.add('active');
+                document.getElementById('loginContent').style.display = 'block';
+                document.getElementById('signupContent').style.display = 'none';
+                document.getElementById('modalTitle').textContent = 'Welcome Back';
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('loginContent').style.display = 'none';
+                document.getElementById('signupContent').style.display = 'block';
+                document.getElementById('modalTitle').textContent = 'Create Account';
+            }
+
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('signupError').style.display = 'none';
+        }
+
+        function openLoginModal() {
+            document.getElementById('authModal').style.display = 'block';
+            document.getElementById('authTabsContainer').style.display = 'flex';
+            document.getElementById('settingsContent').style.display = 'none';
+            switchAuthTab('login');
+
+            // If locked (not logged in), hide the close 'X' button so they must login
+            if (!currentUser) {
+                document.getElementById('authCloseBtn').style.display = 'none';
+            } else {
+                document.getElementById('authCloseBtn').style.display = 'block';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+
+            const users = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+            const user = users.find(u => u.email === email && u.password === pass);
+
+            if (user) {
+                currentUser = user;
+                localStorage.setItem(SESSION_KEY, email);
+                updateUserUI();
+                unlockApp();
+                closeAuthModal();
+            } else {
+                errorEl.textContent = 'Invalid email or password.';
+                errorEl.style.display = 'block';
+            }
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const pass = document.getElementById('signupPassword').value;
+            const confirm = document.getElementById('signupConfirm').value;
+            const errorEl = document.getElementById('signupError');
+
+            if (pass !== confirm) {
+                errorEl.textContent = 'Passwords do not match.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+            if (users.find(u => u.email === email)) {
+                errorEl.textContent = 'Email is already registered.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            // Create new user
+            const newUser = {
+                email: email,
+                password: pass,
+                name: name,
+                avatar: name.substring(0, 2).toUpperCase(),
+                location: '',
+                tempUnit: 'celsius',
+                notifications: 'all'
+            };
+
+            users.push(newUser);
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+            // Auto login
+            currentUser = newUser;
+            localStorage.setItem(SESSION_KEY, email);
+            updateUserUI();
+            unlockApp();
+            closeAuthModal();
+
+            // Reset form
+            document.getElementById('signupForm').reset();
+        }
+
+        function simulateGoogleLogin() {
+            // Demo fallback — uses the seeded demo account
+            const users = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+            const demoUser = users.find(u => u.email === 'demo@farmpro.com');
+
+            if (demoUser) {
+                currentUser = demoUser;
+                localStorage.setItem(SESSION_KEY, demoUser.email);
+                updateUserUI();
+                unlockApp();
+                closeAuthModal();
+            } else {
+                alert('Demo account not found. Please sign up manually.');
+            }
+        }
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            lockApp();
+            closeAuthModal();
+            openLoginModal();
+        }
+
+        // --- UI & Navigation ---
+        function showSection(section) {
+            const sections = ['overview', 'coldStorage', 'polyhouse', 'analytics'];
+
+            // Hide all sections
+            sections.forEach(sec => {
+                const el = document.getElementById(sec + 'Section');
+                if (el) {
+                    el.classList.remove('visible-section');
+                    el.classList.add('hidden-section');
+                }
+            });
+
+            // Remove active class from taskbar buttons
+            sections.forEach(sec => {
+                const btn = document.getElementById('btn-' + sec);
+                if (btn) btn.classList.remove('active');
+            });
+
+            // Reset top nav links styles
+            document.querySelectorAll('.nav-links a').forEach(a => {
+                a.style.color = '';
+                a.style.background = '';
+            });
+
+            // Show target section
+            const targetEl = document.getElementById(section + 'Section');
+            if (targetEl) {
+                targetEl.classList.remove('hidden-section');
+                targetEl.classList.add('visible-section');
+            }
+
+            // Activate target taskbar button
+            const targetBtn = document.getElementById('btn-' + section);
+            if (targetBtn) targetBtn.classList.add('active');
+
+            // Activate target nav link
+            const navLink = document.getElementById('nav-' + section);
+            if (navLink) {
+                navLink.style.color = '#4f46e5';
+                navLink.style.background = 'rgba(79, 70, 229, 0.05)';
+            }
+
+            // Initialize charts if navigating to Analytics
+            if (section === 'analytics' && !chartsInitialized) {
+                initCharts();
+                chartsInitialized = true;
+            }
+        }
+
+        function initCharts() {
+            // Yield Chart
+            const ctxYield = document.getElementById('yieldChart');
+            if (!ctxYield) return;
+
+            new Chart(ctxYield.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Monthly Yield (kg)',
+                        data: [1200, 1350, 1250, 1500, 1600, 1800],
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Storage Chart
+            const ctxStorage = document.getElementById('storageChart');
+            if (!ctxStorage) return;
+
+            new Chart(ctxStorage.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Root Vegetables', 'Leafy Greens', 'Tomatoes', 'Cucumbers'],
+                    datasets: [{
+                        data: [400, 250, 180, 120],
+                        backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        function openSettings() {
+            if (!currentUser) {
+                openLoginModal();
+                return;
+            }
+            document.getElementById('authModal').style.display = 'block';
+            document.getElementById('modalTitle').textContent = 'Profile & Settings';
+            document.getElementById('authTabsContainer').style.display = 'none';
+            document.getElementById('loginContent').style.display = 'none';
+            document.getElementById('signupContent').style.display = 'none';
+            document.getElementById('settingsContent').style.display = 'block';
+            document.getElementById('authCloseBtn').style.display = 'block';
+
+            // Fill form with current user data
+            document.getElementById('settingName').value = currentUser.name;
+            document.getElementById('settingEmail').value = currentUser.email;
+            document.getElementById('settingLocation').value = currentUser.location || '';
+            document.getElementById('tempUnit').value = currentUser.tempUnit || 'celsius';
+            document.getElementById('notifications').value = currentUser.notifications || 'all';
+        }
+
+        function closeAuthModal() {
+            if (!currentUser) return; // Cannot close if not logged in
+            document.getElementById('authModal').style.display = 'none';
+        }
+
+        function updateUserUI() {
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('userSection').style.display = 'flex';
+            document.getElementById('userAvatar').textContent = currentUser.avatar;
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userEmail').textContent = currentUser.email;
+        }
+
+        function saveSettings() {
+            // update currentUser object
+            currentUser.name = document.getElementById('settingName').value;
+            currentUser.location = document.getElementById('settingLocation').value;
+            currentUser.tempUnit = document.getElementById('tempUnit').value;
+            currentUser.notifications = document.getElementById('notifications').value;
+            currentUser.avatar = currentUser.name.substring(0, 2).toUpperCase();
+
+            // update in localStorage array
+            let users = JSON.parse(localStorage.getItem(USERS_KEY));
+            let idx = users.findIndex(u => u.email === currentUser.email);
+            if (idx > -1) {
+                users[idx] = currentUser;
+                localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            }
+
+            updateUserUI();
+            alert('Settings saved successfully!');
+            closeAuthModal();
+        }
+
+        function setupPolyhouse(id) {
+            alert('Setup wizard for Polyhouse ' + id + ' will open soon!');
+        }
+
+        // Close modal when clicking outside (only if logged in)
+        window.onclick = function (event) {
+            const modal = document.getElementById('authModal');
+            if (event.target == modal && currentUser) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // --- ESP32 Data Fetching ---
+
+        // IMPORTANT: Replace this with the actual IP address from your Arduino Serial Monitor
+        const ESP32_IP = "http://192.168.4.1";
+
+        async function fetchSensorData() {
+            try {
+                const response = await fetch(`${ESP32_IP}/api/data`);
+                if (!response.ok) throw new Error("Network response was not ok");
+
+                const data = await response.json();
+
+                // Update the UI with Sensor 1 data
+                document.getElementById('real-temp').innerText = data.sensor1.temperature.toFixed(1) + '°C';
+                document.getElementById('real-humidity').innerText = data.sensor1.humidity.toFixed(1) + '%';
+
+            } catch (error) {
+                console.error("Failed to fetch data from ESP32:", error);
+            }
+        }
+
+        // Fetch new data every 5 seconds
+        setInterval(fetchSensorData, 5000);
+
+        // Fetch immediately when the page loads (after a slight delay to ensure UI is ready)
+        setTimeout(fetchSensorData, 1000);
+    </script>
+</body>
+
+</html>
