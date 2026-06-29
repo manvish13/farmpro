@@ -1206,9 +1206,9 @@
 
                 const data = result.with[0].content;
 
-                // Update the UI with live sensor data
-                document.getElementById('real-temp').innerText = parseFloat(data.sensor1.temperature).toFixed(1) + '°C';
-                document.getElementById('real-humidity').innerText = parseFloat(data.sensor1.humidity).toFixed(1) + '%';
+                // Update the UI with live sensor data (flat fields from ESP32 GET params)
+                document.getElementById('real-temp').innerText = parseFloat(data.temperature).toFixed(1) + '°C';
+                document.getElementById('real-humidity').innerText = parseFloat(data.humidity).toFixed(1) + '%';
 
             } catch (error) {
                 console.error("Failed to fetch data from cloud:", error);

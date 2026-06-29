@@ -92,7 +92,8 @@ void loop() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Reads sensors and POSTs data to dweet.io
+// Reads sensors and sends data to dweet.io via GET (URL parameters)
+// dweet.io fully supports: GET /dweet/for/{thing}?key=value
 // GitHub Pages fetches from: https://dweet.io/get/latest/dweet/for/farmpro-manvish13
 // ─────────────────────────────────────────────────────────────────────────────
 void pushToDweet() {
@@ -104,20 +105,19 @@ void pushToDweet() {
     return;
   }
 
-  String payload = "{";
-  payload += "\"sensor1\":{\"temperature\":" + String(temp1, 1) + ",\"humidity\":" + String(hum1, 1) + "}";
-  payload += "}";
+  // Build GET URL with sensor values as query parameters
+  String url = "http://dweet.io/dweet/for/";
+  url += String(DWEET_THING);
+  url += "?temperature=" + String(temp1, 1);
+  url += "&humidity="    + String(hum1, 1);
 
   HTTPClient http;
-  String url = "http://dweet.io/dweet/for/" + String(DWEET_THING);
-
   http.begin(url);
-  http.addHeader("Content-Type", "application/json");
-  int code = http.POST(payload);
+  int code = http.GET();
   http.end();
 
-  if (code == 201) {
-    Serial.println("☁️  Cloud sync OK → " + payload);
+  if (code == 200) {
+    Serial.println("☁️  Cloud sync OK → temp=" + String(temp1, 1) + "°C  hum=" + String(hum1, 1) + "%");
   } else {
     Serial.println("⚠️  Cloud sync failed. HTTP code: " + String(code));
   }
