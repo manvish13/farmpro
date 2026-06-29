@@ -1185,31 +1185,40 @@
             }
         }
 
-        // --- ESP32 Data Fetching ---
-
-        // IMPORTANT: Replace this with the actual IP address from your Arduino Serial Monitor
-        const ESP32_IP = "http://192.168.4.1";
+        // --- Live Sensor Data via dweet.io Cloud Relay ---
+        // ESP32 pushes data to dweet.io → this page fetches it over HTTPS
+        // Works on GitHub Pages AND on local network!
+        const DWEET_THING = "farmpro-manvish13";
+        const DWEET_URL = `https://dweet.io/get/latest/dweet/for/${DWEET_THING}`;
 
         async function fetchSensorData() {
             try {
-                const response = await fetch(`${ESP32_IP}/api/data`);
+                const response = await fetch(DWEET_URL);
                 if (!response.ok) throw new Error("Network response was not ok");
 
-                const data = await response.json();
+                const result = await response.json();
 
-                // Update the UI with Sensor 1 data
-                document.getElementById('real-temp').innerText = data.sensor1.temperature.toFixed(1) + '°C';
-                document.getElementById('real-humidity').innerText = data.sensor1.humidity.toFixed(1) + '%';
+                // dweet.io wraps data inside result.with[0].content
+                if (!result.with || result.with.length === 0) {
+                    console.warn("No dweet data yet — waiting for ESP32 to push...");
+                    return;
+                }
+
+                const data = result.with[0].content;
+
+                // Update the UI with live sensor data
+                document.getElementById('real-temp').innerText = parseFloat(data.sensor1.temperature).toFixed(1) + '°C';
+                document.getElementById('real-humidity').innerText = parseFloat(data.sensor1.humidity).toFixed(1) + '%';
 
             } catch (error) {
-                console.error("Failed to fetch data from ESP32:", error);
+                console.error("Failed to fetch data from cloud:", error);
             }
         }
 
         // Fetch new data every 5 seconds
         setInterval(fetchSensorData, 5000);
 
-        // Fetch immediately when the page loads (after a slight delay to ensure UI is ready)
+        // Fetch immediately on page load
         setTimeout(fetchSensorData, 1000);
     </script>
 </body>
